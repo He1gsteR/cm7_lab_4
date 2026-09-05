@@ -127,12 +127,28 @@ Error_Handler();
   while (1)
   {
     /* USER CODE END WHILE */
-	  HAL_GPIO_WritePin(GREEN_LED_GPIO_Port, GREEN_LED_Pin, GPIO_PIN_SET);
-	  HAL_Delay(1000);
-	  HAL_GPIO_WritePin(GREEN_LED_GPIO_Port, GREEN_LED_Pin,
-	  GPIO_PIN_RESET);
-	  HAL_Delay(1000);
+
     /* USER CODE BEGIN 3 */
+//	  HAL_GPIO_WritePin(one_GPIO_Port, one_Pin, GPIO_PIN_SET);
+//	  HAL_Delay(1000);
+	  HAL_GPIO_WritePin(one_GPIO_Port, one_Pin, GPIO_PIN_RESET);
+	  HAL_Delay(50);
+	  HAL_GPIO_WritePin(two_GPIO_Port, two_Pin, GPIO_PIN_RESET);
+	  HAL_Delay(50);
+	  HAL_GPIO_WritePin(three_GPIO_Port, three_Pin, GPIO_PIN_RESET);
+	  HAL_Delay(50);
+	  HAL_GPIO_WritePin(four_GPIO_Port, four_Pin, GPIO_PIN_RESET);
+	  HAL_Delay(100);
+//	  250ms
+	  HAL_GPIO_WritePin(four_GPIO_Port, four_Pin, GPIO_PIN_SET);
+	  HAL_Delay(50);
+	  HAL_GPIO_WritePin(three_GPIO_Port, three_Pin, GPIO_PIN_SET);
+	  HAL_Delay(50);
+	  HAL_GPIO_WritePin(two_GPIO_Port, two_Pin, GPIO_PIN_SET);
+	  HAL_Delay(50);
+	  HAL_GPIO_WritePin(one_GPIO_Port, one_Pin, GPIO_PIN_SET);
+	  HAL_Delay(100);
+
   }
   /* USER CODE END 3 */
 }
@@ -207,14 +223,14 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOH_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GREEN_LED_GPIO_Port, GREEN_LED_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOI, one_Pin|two_Pin|three_Pin|four_Pin, GPIO_PIN_SET);
 
-  /*Configure GPIO pin : GREEN_LED_Pin */
-  GPIO_InitStruct.Pin = GREEN_LED_Pin;
+  /*Configure GPIO pins : one_Pin two_Pin three_Pin four_Pin */
+  GPIO_InitStruct.Pin = one_Pin|two_Pin|three_Pin|four_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(GREEN_LED_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(GPIOI, &GPIO_InitStruct);
 
 }
 
