@@ -27,7 +27,21 @@
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
+GPIO_TypeDef *ledports[] =
+{
+		one_GPIO_Port,
+		two_GPIO_Port,
+		three_GPIO_Port,
+		four_GPIO_Port
+};
 
+uint16_t pins[] =
+{
+		one_Pin,
+		two_Pin,
+		three_Pin,
+		four_Pin
+};
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -127,10 +141,22 @@ Error_Handler();
   while (1)
   {
     /* USER CODE END WHILE */
-	  HAL_GPIO_WritePin(one_GPIO_Port, one_Pin, GPIO_PIN_SET);
-	  HAL_Delay(1000);
-	  HAL_GPIO_WritePin(one_GPIO_Port, one_Pin, GPIO_PIN_RESET);
-	  HAL_Delay(1000);
+
+//	  HAL_GPIO_WritePin(one_GPIO_Port, one_Pin, GPIO_PIN_SET);
+//	  HAL_Delay(1000);
+//	  HAL_GPIO_WritePin(one_GPIO_Port, one_Pin, GPIO_PIN_RESET);
+//	  HAL_Delay(1000);
+	  for(int i = 0; i < 4; i++)
+	  {
+		  HAL_GPIO_WritePin(ledports[i], pins[i], GPIO_PIN_SET);
+		  HAL_Delay(50);
+	  }
+	  HAL_Delay(100);
+	  for(int i = 3; i >= 0; i--)
+	  {
+	  	  HAL_GPIO_WritePin(ledports[i], pins[i], GPIO_PIN_RESET);
+	  	  HAL_Delay(50);
+	  }
     /* USER CODE BEGIN 3 */
 
   }
