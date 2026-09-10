@@ -58,6 +58,8 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define input_pin_Pin GPIO_PIN_13
+#define input_pin_GPIO_Port GPIOC
 #define one_Pin GPIO_PIN_12
 #define one_GPIO_Port GPIOI
 #define two_Pin GPIO_PIN_13

@@ -143,19 +143,25 @@ Error_Handler();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-	  for (int i = 0; i < 4; i++)
+	  if(HAL_GPIO_ReadPin(input_pin_GPIO_Port, input_pin_Pin) == GPIO_PIN_SET)
 	  {
-		  HAL_GPIO_WritePin(ledports[i], pins[i], GPIO_PIN_RESET);
-		  HAL_Delay(50);
+		  for (int i = 0; i < 4; i++)
+		  {
+			  HAL_GPIO_WritePin(ledports[i], pins[i], GPIO_PIN_RESET);
+			  HAL_Delay(100);
+			  HAL_GPIO_WritePin(ledports[i], pins[i], GPIO_PIN_SET);
+		  }
+	  }
+	  else if(HAL_GPIO_ReadPin(input_pin_GPIO_Port, input_pin_Pin) == GPIO_PIN_RESET)
+	  {
+		  for (int i = 3; i >= 0; i--)
+		  {
+			  HAL_GPIO_WritePin(ledports[i], pins[i], GPIO_PIN_RESET);
+			  HAL_Delay(100);
+			  HAL_GPIO_WritePin(ledports[i], pins[i], GPIO_PIN_SET);
+		  }
 	  }
 
-	  HAL_Delay(100);
-
-	  for (int i = 3; i >= 0; i--)
-	  {
-		  HAL_GPIO_WritePin(ledports[i], pins[i], GPIO_PIN_SET);
-		  HAL_Delay(50);
-	  }
   }
   /* USER CODE END 3 */
 }
@@ -231,6 +237,12 @@ static void MX_GPIO_Init(void)
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOI, one_Pin|two_Pin|three_Pin|four_Pin, GPIO_PIN_SET);
+
+  /*Configure GPIO pin : input_pin_Pin */
+  GPIO_InitStruct.Pin = input_pin_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(input_pin_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pins : one_Pin two_Pin three_Pin four_Pin */
   GPIO_InitStruct.Pin = one_Pin|two_Pin|three_Pin|four_Pin;
