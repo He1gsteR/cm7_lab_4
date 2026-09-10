@@ -142,23 +142,20 @@ Error_Handler();
   {
     /* USER CODE END WHILE */
 
-//	  HAL_GPIO_WritePin(one_GPIO_Port, one_Pin, GPIO_PIN_SET);
-//	  HAL_Delay(1000);
-//	  HAL_GPIO_WritePin(one_GPIO_Port, one_Pin, GPIO_PIN_RESET);
-//	  HAL_Delay(1000);
-	  for(int i = 0; i < 4; i++)
+    /* USER CODE BEGIN 3 */
+	  for (int i = 0; i < 4; i++)
+	  {
+		  HAL_GPIO_WritePin(ledports[i], pins[i], GPIO_PIN_RESET);
+		  HAL_Delay(50);
+	  }
+
+	  HAL_Delay(100);
+
+	  for (int i = 3; i >= 0; i--)
 	  {
 		  HAL_GPIO_WritePin(ledports[i], pins[i], GPIO_PIN_SET);
 		  HAL_Delay(50);
 	  }
-	  HAL_Delay(100);
-	  for(int i = 3; i >= 0; i--)
-	  {
-	  	  HAL_GPIO_WritePin(ledports[i], pins[i], GPIO_PIN_RESET);
-	  	  HAL_Delay(50);
-	  }
-    /* USER CODE BEGIN 3 */
-
   }
   /* USER CODE END 3 */
 }
