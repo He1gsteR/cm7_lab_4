@@ -76,6 +76,7 @@ void Error_Handler(void);
 #define three_GPIO_Port GPIOI
 #define four_Pin LL_GPIO_PIN_15
 #define four_GPIO_Port GPIOI
+
 /* USER CODE BEGIN Private defines */
 
 /* USER CODE END Private defines */
@@ -85,5 +86,3 @@ void Error_Handler(void);
 #endif
 
 #endif /* __MAIN_H */
-
-/************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/

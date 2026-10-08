@@ -42,6 +42,9 @@ uint16_t pins[] =
 		three_Pin,
 		four_Pin
 };
+uint8_t bright = 0;
+#define BRIGHT_NUM 9
+#define LED_PINS (LL_GPIO_PIN_12 | LL_GPIO_PIN_13 | LL_GPIO_PIN_14 | LL_GPIO_PIN_15)
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -81,6 +84,7 @@ static void MX_GPIO_Init(void);
   */
 int main(void)
 {
+
   /* USER CODE BEGIN 1 */
 
   /* USER CODE END 1 */
@@ -143,25 +147,24 @@ Error_Handler();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-	  if(HAL_GPIO_ReadPin(input_pin_GPIO_Port, input_pin_Pin) == GPIO_PIN_SET)
+	  for(bright = 0; bright <= BRIGHT_NUM; bright++)
 	  {
-		  for (int i = 0; i < 4; i++)
+		  for(int repeat = 0; repeat < 5; repeat++)
 		  {
-			  HAL_GPIO_WritePin(ledports[i], pins[i], GPIO_PIN_RESET);
-			  HAL_Delay(100);
-			  HAL_GPIO_WritePin(ledports[i], pins[i], GPIO_PIN_SET);
+			  for(int i = 0; i < BRIGHT_NUM; i++)
+			  {
+				  if(i < bright)
+				  {
+					  LL_GPIO_ResetOutputPin(GPIOI, LED_PINS);
+				  }
+				  else
+				  {
+					  LL_GPIO_SetOutputPin(GPIOI, LED_PINS);
+				  }
+				  HAL_Delay(1);
+			  }
 		  }
 	  }
-	  else if(HAL_GPIO_ReadPin(input_pin_GPIO_Port, input_pin_Pin) == GPIO_PIN_RESET)
-	  {
-		  for (int i = 3; i >= 0; i--)
-		  {
-			  HAL_GPIO_WritePin(ledports[i], pins[i], GPIO_PIN_RESET);
-			  HAL_Delay(100);
-			  HAL_GPIO_WritePin(ledports[i], pins[i], GPIO_PIN_SET);
-		  }
-	  }
-
   }
   /* USER CODE END 3 */
 }
@@ -177,12 +180,14 @@ void SystemClock_Config(void)
 
   /** Supply configuration update enable
   */
-  HAL_PWREx_ConfigSupply(PWR_DIRECT_SMPS_SUPPLY);
+  HAL_PWREx_ConfigSupply(PWR_LDO_SUPPLY);
+
   /** Configure the main internal regulator output voltage
   */
   __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE0);
 
   while(!__HAL_PWR_GET_FLAG(PWR_FLAG_VOSRDY)) {}
+
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
   */
@@ -202,6 +207,7 @@ void SystemClock_Config(void)
   {
     Error_Handler();
   }
+
   /** Initializes the CPU, AHB and APB buses clocks
   */
   RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
@@ -230,6 +236,9 @@ static void MX_GPIO_Init(void)
 {
   LL_EXTI_InitTypeDef EXTI_InitStruct = {0};
   LL_GPIO_InitTypeDef GPIO_InitStruct = {0};
+  /* USER CODE BEGIN MX_GPIO_Init_1 */
+
+  /* USER CODE END MX_GPIO_Init_1 */
 
   /* GPIO Ports Clock Enable */
   LL_AHB4_GRP1_EnableClock(LL_AHB4_GRP1_PERIPH_GPIOC);
@@ -269,6 +278,9 @@ static void MX_GPIO_Init(void)
   NVIC_SetPriority(EXTI15_10_IRQn, NVIC_EncodePriority(NVIC_GetPriorityGrouping(),0, 0));
   NVIC_EnableIRQ(EXTI15_10_IRQn);
 
+  /* USER CODE BEGIN MX_GPIO_Init_2 */
+
+  /* USER CODE END MX_GPIO_Init_2 */
 }
 
 /* USER CODE BEGIN 4 */
@@ -289,8 +301,7 @@ void Error_Handler(void)
   }
   /* USER CODE END Error_Handler_Debug */
 }
-
-#ifdef  USE_FULL_ASSERT
+#ifdef USE_FULL_ASSERT
 /**
   * @brief  Reports the name of the source file and the source line number
   *         where the assert_param error has occurred.
@@ -306,5 +317,3 @@ void assert_failed(uint8_t *file, uint32_t line)
   /* USER CODE END 6 */
 }
 #endif /* USE_FULL_ASSERT */
-
-/************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/
