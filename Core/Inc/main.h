@@ -29,20 +29,14 @@ extern "C" {
 
 /* Includes ------------------------------------------------------------------*/
 #include "stm32h7xx_hal.h"
-#include "stm32h7xx_ll_system.h"
-#include "stm32h7xx_ll_gpio.h"
-#include "stm32h7xx_ll_exti.h"
-#include "stm32h7xx_ll_bus.h"
-#include "stm32h7xx_ll_cortex.h"
-#include "stm32h7xx_ll_rcc.h"
-#include "stm32h7xx_ll_utils.h"
-#include "stm32h7xx_ll_pwr.h"
-#include "stm32h7xx_ll_dma.h"
-#include "stm32h7xx_ll_hsem.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#define CHECK_N(N) (((N) > 5U) ? HAL_ERROR : HAL_OK)
+//BSRR 31-16 low, 15-0 high
+#define PIN_SET(PORT, PIN) ((PORT)->BSRR = (PIN))
+#define PIN_RESET(PORT, PIN) ((PORT)->BSRR = (uint32_t)(PIN) << 16U)
+#define PULSE_DELAY(T, N) (((N) > 0U) ? ((T) / (2U * (N))) : 0U )
 /* USER CODE END Includes */
 
 /* Exported types ------------------------------------------------------------*/
@@ -68,17 +62,29 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define one_Pin LL_GPIO_PIN_12
+#define one_Pin GPIO_PIN_12
 #define one_GPIO_Port GPIOI
-#define two_Pin LL_GPIO_PIN_13
+#define two_Pin GPIO_PIN_13
 #define two_GPIO_Port GPIOI
-#define three_Pin LL_GPIO_PIN_14
+#define three_Pin GPIO_PIN_14
 #define three_GPIO_Port GPIOI
-#define four_Pin LL_GPIO_PIN_15
+#define four_Pin GPIO_PIN_15
 #define four_GPIO_Port GPIOI
 
 /* USER CODE BEGIN Private defines */
+typedef struct
+{
+	GPIO_TypeDef *port1;
+	GPIO_TypeDef *port2;
+	uint16_t pin1;
+	uint16_t pin2;
 
+	uint32_t T;
+	uint8_t N;
+
+} Protect_structure_t;
+
+HAL_StatusTypeDef Naturals_numbers(Protect_structure_t *protect_cfg);
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus

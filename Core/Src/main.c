@@ -27,24 +27,6 @@
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
-GPIO_TypeDef *ledports[] =
-{
-		one_GPIO_Port,
-		two_GPIO_Port,
-		three_GPIO_Port,
-		four_GPIO_Port
-};
-
-uint16_t pins[] =
-{
-		one_Pin,
-		two_Pin,
-		three_Pin,
-		four_Pin
-};
-uint8_t bright = 0;
-#define BRIGHT_NUM 9
-#define LED_PINS (LL_GPIO_PIN_12 | LL_GPIO_PIN_13 | LL_GPIO_PIN_14 | LL_GPIO_PIN_15)
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -62,8 +44,6 @@ uint8_t bright = 0;
 
 /* Private variables ---------------------------------------------------------*/
 
-QSPI_HandleTypeDef hqspi;
-
 /* USER CODE BEGIN PV */
 
 /* USER CODE END PV */
@@ -71,14 +51,71 @@ QSPI_HandleTypeDef hqspi;
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
-static void MX_QUADSPI_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+#define PORT1	GPIOI
+#define PORT2 	GPIOI
+#define PIN1 	GPIO_PIN_12
+#define PIN2	GPIO_PIN_13
+#define NUM 	4
+#define TIME_MS	100
+#define NUM_CYCLE 2
 
+HAL_StatusTypeDef Naturals_numbers(Protect_structure_t *protect_cfg)
+{
+	if(protect_cfg == NULL)
+	{
+		return HAL_ERROR;
+	}
+
+	if(CHECK_N(protect_cfg->N) != HAL_OK)
+	{
+		return HAL_ERROR;
+	}
+
+	PIN_RESET(protect_cfg->port1, protect_cfg->pin1);
+	PIN_RESET(protect_cfg->port2, protect_cfg->pin2);
+
+	uint32_t delay = PULSE_DELAY(protect_cfg->T, protect_cfg->N);
+
+	if(protect_cfg->N == 0U)
+	{
+		for(uint8_t i = 0; i < NUM_CYCLE; i++)
+		{
+			PIN_SET(protect_cfg->port1, protect_cfg->pin1);
+			HAL_Delay(protect_cfg->T);
+			PIN_RESET(protect_cfg->port1, protect_cfg->pin1);
+			HAL_Delay(protect_cfg->T);
+		}
+
+		return HAL_OK;
+	}
+	else
+	{
+		for(uint8_t i = 0; i < NUM_CYCLE; i++)
+		{
+			PIN_SET(protect_cfg->port1, protect_cfg->pin1);
+
+			for(uint8_t i = 0; i < protect_cfg->N; i++)
+			{
+				PIN_SET(protect_cfg->port2, protect_cfg->pin2);
+				HAL_Delay(delay);
+				PIN_RESET(protect_cfg->port2, protect_cfg->pin2);
+				HAL_Delay(delay);
+			}
+
+			PIN_RESET(protect_cfg->port1, protect_cfg->pin1);
+			HAL_Delay(protect_cfg->T);
+		}
+
+		return HAL_OK;
+	}
+
+}
 /* USER CODE END 0 */
 
 /**
@@ -139,9 +176,16 @@ Error_Handler();
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
-  MX_QUADSPI_Init();
   /* USER CODE BEGIN 2 */
-
+  Protect_structure_t protect_cfg =
+  {
+		  .port1 = PORT1,
+		  .port2 = PORT2,
+		  .pin1 = PIN1,
+		  .pin2 = PIN2,
+		  .N = NUM,
+		  .T = TIME_MS
+  };
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -149,26 +193,8 @@ Error_Handler();
   while (1)
   {
     /* USER CODE END WHILE */
-
+	  Naturals_numbers(&protect_cfg);
     /* USER CODE BEGIN 3 */
-	  for(bright = 0; bright <= BRIGHT_NUM; bright++)
-	  {
-		  for(int repeat = 0; repeat < 5; repeat++)
-		  {
-			  for(int i = 0; i < BRIGHT_NUM; i++)
-			  {
-				  if(i < bright)
-				  {
-					  LL_GPIO_ResetOutputPin(GPIOI, LED_PINS);
-				  }
-				  else
-				  {
-					  LL_GPIO_SetOutputPin(GPIOI, LED_PINS);
-				  }
-				  HAL_Delay(1);
-			  }
-		  }
-	  }
   }
   /* USER CODE END 3 */
 }
@@ -232,94 +258,86 @@ void SystemClock_Config(void)
 }
 
 /**
-  * @brief QUADSPI Initialization Function
-  * @param None
-  * @retval None
-  */
-static void MX_QUADSPI_Init(void)
-{
-
-  /* USER CODE BEGIN QUADSPI_Init 0 */
-
-  /* USER CODE END QUADSPI_Init 0 */
-
-  /* USER CODE BEGIN QUADSPI_Init 1 */
-
-  /* USER CODE END QUADSPI_Init 1 */
-  /* QUADSPI parameter configuration*/
-  hqspi.Instance = QUADSPI;
-  hqspi.Init.ClockPrescaler = 2;
-  hqspi.Init.FifoThreshold = 1;
-  hqspi.Init.SampleShifting = QSPI_SAMPLE_SHIFTING_NONE;
-  hqspi.Init.FlashSize = 1;
-  hqspi.Init.ChipSelectHighTime = QSPI_CS_HIGH_TIME_1_CYCLE;
-  hqspi.Init.ClockMode = QSPI_CLOCK_MODE_0;
-  hqspi.Init.DualFlash = QSPI_DUALFLASH_ENABLE;
-  if (HAL_QSPI_Init(&hqspi) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  /* USER CODE BEGIN QUADSPI_Init 2 */
-
-  /* USER CODE END QUADSPI_Init 2 */
-
-}
-
-/**
   * @brief GPIO Initialization Function
   * @param None
   * @retval None
   */
 static void MX_GPIO_Init(void)
 {
-  LL_EXTI_InitTypeDef EXTI_InitStruct = {0};
-  LL_GPIO_InitTypeDef GPIO_InitStruct = {0};
+  GPIO_InitTypeDef GPIO_InitStruct = {0};
   /* USER CODE BEGIN MX_GPIO_Init_1 */
 
   /* USER CODE END MX_GPIO_Init_1 */
 
   /* GPIO Ports Clock Enable */
-  LL_AHB4_GRP1_EnableClock(LL_AHB4_GRP1_PERIPH_GPIOG);
-  LL_AHB4_GRP1_EnableClock(LL_AHB4_GRP1_PERIPH_GPIOA);
-  LL_AHB4_GRP1_EnableClock(LL_AHB4_GRP1_PERIPH_GPIOC);
-  LL_AHB4_GRP1_EnableClock(LL_AHB4_GRP1_PERIPH_GPIOI);
-  LL_AHB4_GRP1_EnableClock(LL_AHB4_GRP1_PERIPH_GPIOH);
-  LL_AHB4_GRP1_EnableClock(LL_AHB4_GRP1_PERIPH_GPIOF);
-  LL_AHB4_GRP1_EnableClock(LL_AHB4_GRP1_PERIPH_GPIOB);
-  LL_AHB4_GRP1_EnableClock(LL_AHB4_GRP1_PERIPH_GPIOD);
+  __HAL_RCC_GPIOA_CLK_ENABLE();
+  __HAL_RCC_GPIOC_CLK_ENABLE();
+  __HAL_RCC_GPIOG_CLK_ENABLE();
+  __HAL_RCC_GPIOI_CLK_ENABLE();
+  __HAL_RCC_GPIOH_CLK_ENABLE();
+  __HAL_RCC_GPIOF_CLK_ENABLE();
+  __HAL_RCC_GPIOB_CLK_ENABLE();
+  __HAL_RCC_GPIOD_CLK_ENABLE();
 
-  /**/
-  LL_GPIO_SetOutputPin(GPIOI, one_Pin|two_Pin|three_Pin|four_Pin);
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(GPIOI, one_Pin|two_Pin|three_Pin|four_Pin, GPIO_PIN_SET);
 
-  /**/
-  LL_SYSCFG_SetEXTISource(LL_SYSCFG_EXTI_PORTC, LL_SYSCFG_EXTI_LINE13);
+  /*Configure GPIO pin : PC13 */
+  GPIO_InitStruct.Pin = GPIO_PIN_13;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
 
-  /**/
-  EXTI_InitStruct.Line_0_31 = LL_EXTI_LINE_13;
-  EXTI_InitStruct.Line_32_63 = LL_EXTI_LINE_NONE;
-  EXTI_InitStruct.Line_64_95 = LL_EXTI_LINE_NONE;
-  EXTI_InitStruct.LineCommand = ENABLE;
-  EXTI_InitStruct.Mode = LL_EXTI_MODE_IT;
-  EXTI_InitStruct.Trigger = LL_EXTI_TRIGGER_RISING;
-  LL_EXTI_Init(&EXTI_InitStruct);
+  /*Configure GPIO pin : PG6 */
+  GPIO_InitStruct.Pin = GPIO_PIN_6;
+  GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  GPIO_InitStruct.Alternate = GPIO_AF10_QUADSPI;
+  HAL_GPIO_Init(GPIOG, &GPIO_InitStruct);
 
-  /**/
-  LL_GPIO_SetPinPull(GPIOC, LL_GPIO_PIN_13, LL_GPIO_PULL_NO);
-
-  /**/
-  LL_GPIO_SetPinMode(GPIOC, LL_GPIO_PIN_13, LL_GPIO_MODE_INPUT);
-
-  /**/
+  /*Configure GPIO pins : one_Pin two_Pin three_Pin four_Pin */
   GPIO_InitStruct.Pin = one_Pin|two_Pin|three_Pin|four_Pin;
-  GPIO_InitStruct.Mode = LL_GPIO_MODE_OUTPUT;
-  GPIO_InitStruct.Speed = LL_GPIO_SPEED_FREQ_LOW;
-  GPIO_InitStruct.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
-  GPIO_InitStruct.Pull = LL_GPIO_PULL_NO;
-  LL_GPIO_Init(GPIOI, &GPIO_InitStruct);
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOI, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : PF6 PF7 */
+  GPIO_InitStruct.Pin = GPIO_PIN_6|GPIO_PIN_7;
+  GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  GPIO_InitStruct.Alternate = GPIO_AF9_QUADSPI;
+  HAL_GPIO_Init(GPIOF, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : PF9 */
+  GPIO_InitStruct.Pin = GPIO_PIN_9;
+  GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  GPIO_InitStruct.Alternate = GPIO_AF10_QUADSPI;
+  HAL_GPIO_Init(GPIOF, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : PB2 */
+  GPIO_InitStruct.Pin = GPIO_PIN_2;
+  GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  GPIO_InitStruct.Alternate = GPIO_AF9_QUADSPI;
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : PD11 */
+  GPIO_InitStruct.Pin = GPIO_PIN_11;
+  GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  GPIO_InitStruct.Alternate = GPIO_AF9_QUADSPI;
+  HAL_GPIO_Init(GPIOD, &GPIO_InitStruct);
 
   /* EXTI interrupt init*/
-  NVIC_SetPriority(EXTI15_10_IRQn, NVIC_EncodePriority(NVIC_GetPriorityGrouping(),0, 0));
-  NVIC_EnableIRQ(EXTI15_10_IRQn);
+  HAL_NVIC_SetPriority(EXTI15_10_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 
