@@ -553,7 +553,7 @@ MT25TL01G_Error_t QSPI_Write(QSPI_HandleTypeDef *hqspi,
 
     while (data_size > 0)
     {
-        write_size = PAGE_SIZE - (Address % PAGE_SIZE);
+        write_size = PAGE_SIZE - (Address % PAGE_SIZE); //512б адрес  0x100100 (1048832), write_size = 256
 
         if (write_size > data_size)
         {
@@ -636,61 +636,8 @@ Error_Handler();
   MX_GPIO_Init();
   MX_QUADSPI_Init();
   /* USER CODE BEGIN 2 */
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-  //init flash
-
-  MT25TL01G_Error_t init_status;
-
-  init_status = MT25TL01G_Init(&hqspi);
-
-  if (init_status != NO_ERROR)
-  {
-      Error_Handler();
-  }
-
-  uint8_t src[1024];
-  uint8_t dst[1024];
-
-  MT25TL01G_Error_t erase_status;
-  MT25TL01G_Error_t write_status;
-  MT25TL01G_Error_t read_status;
-
-  for (uint32_t i = 0; i < sizeof(src); i++)
-  {
-      src[i] = i % 256;
-  }
-
-  erase_status = Sector_Erase(&hqspi, MT25TL01G_QSPI_MODE, 0x100000, MT25TL01G_ERASE_8KB);
-
-  if (erase_status != NO_ERROR)
-  {
-      Error_Handler();
-  }
-
-  write_status = QSPI_Write(&hqspi, MT25TL01G_QSPI_MODE, 0x100000, src, sizeof(src), DEFAULT_TIMEOUT);
-
-  if (write_status != NO_ERROR)
-  {
-      Error_Handler();
-  }
-
-  read_status = QSPI_FastRead(&hqspi, MT25TL01G_QSPI_MODE, 0x100000, dst, sizeof(dst), DEFAULT_TIMEOUT);
-
-  if (read_status != NO_ERROR)
-  {
-      Error_Handler();
-  }
-
-
-  uint32_t error_count = 0;
-
-  for (uint32_t i = 0; i < sizeof(src); i++)
-  {
-      if (src[i] != dst[i])
-      {
-          error_count++;
-      }
-  }
   /* USER CODE END 2 */
 
   /* Infinite loop */
