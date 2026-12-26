@@ -19,10 +19,11 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "fatfs.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <stdio.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -40,11 +41,15 @@
 /* Private macro -------------------------------------------------------------*/
 /* USER CODE BEGIN PM */
 
+
+
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
 
 QSPI_HandleTypeDef hqspi;
+
+SD_HandleTypeDef hsd1;
 
 /* USER CODE BEGIN PV */
 
@@ -52,8 +57,10 @@ QSPI_HandleTypeDef hqspi;
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
+void PeriphCommonClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_QUADSPI_Init(void);
+static void MX_SDMMC1_SD_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -610,6 +617,9 @@ int main(void)
 
   /* Configure the system clock */
   SystemClock_Config();
+
+  /* Configure the peripherals common clocks */
+  PeriphCommonClock_Config();
 /* USER CODE BEGIN Boot_Mode_Sequence_2 */
 /* When system initialization is finished, Cortex-M7 will release Cortex-M4 by means of
 HSEM notification */
@@ -635,8 +645,96 @@ Error_Handler();
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_QUADSPI_Init();
+  MX_SDMMC1_SD_Init();
+  MX_FATFS_Init();
   /* USER CODE BEGIN 2 */
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+  FATFS fileSystem;
+  FIL filetest;
+
+  UINT testbyte;
+  char dst[64] = {0};
+  char bmpname[32] = {0};
+  uint16_t period;
+  uint16_t pulse;
+  uint16_t number;
+  uint8_t image[57];
+
+  if(f_mount(&fileSystem, SDPath, 1) != FR_OK) Error_Handler();
+
+  //открываем файл с параметрами и считываем
+  if(f_open(&filetest, "LAB3.txt", FA_READ)!= FR_OK) Error_Handler();
+  if(f_read(&filetest, &dst[0], sizeof(dst), &testbyte)!= FR_OK) Error_Handler();
+  if(f_close(&filetest) != FR_OK) Error_Handler();
+
+  //тут парсим через stdio
+  if (sscanf(dst, "%31[^,],%hu,%hu,%hu", bmpname, &period, &pulse, &number) != 4) Error_Handler();
+
+  //открываем файл изх распарсенного текста и считываем 1 пиксель
+  if (f_open(&filetest, bmpname, FA_READ) != FR_OK) Error_Handler();
+  if (f_read(&filetest, image, sizeof(image), &testbyte) != FR_OK || testbyte != sizeof(image)) Error_Handler();
+  if (f_close(&filetest) != FR_OK) Error_Handler();
+
+  //смотримм цвет
+
+  uint8_t max = image[54];
+  char color = 'B';
+
+  if (image[55] > max)
+  {
+      max = image[55];
+      color = 'G';
+  }
+  if (image[56] > max)
+  {
+      max = image[56];
+      color = 'R';
+  }
+
+  //светик активный в лоу
+  if(period <= pulse) Error_Handler();
+
+  GPIO_TypeDef *port;
+  uint16_t pin;
+
+  switch (color)
+  {
+      case 'B':
+          port = four_GPIO_Port;
+          pin = four_Pin;
+          break;
+
+      case 'G':
+          port = one_GPIO_Port;
+          pin = one_Pin;
+          break;
+
+      case 'R':
+          port = three_GPIO_Port;
+          pin = three_Pin;
+          break;
+
+      default:
+          Error_Handler();
+  }
+
+
+  for(int i = 0; i < number; i++)
+  {
+	  HAL_GPIO_WritePin(port, pin, GPIO_PIN_RESET);
+	  HAL_Delay(pulse);
+	  HAL_GPIO_WritePin(port, pin, GPIO_PIN_SET);
+	  HAL_Delay(period - pulse);
+  }
+
+  //создаем и записываем файл
+  char output[32];
+
+  int len = snprintf(output, sizeof(output), "%u,%c", max, color);
+  if (f_open(&filetest, "Result.txt", FA_WRITE | FA_CREATE_ALWAYS) != FR_OK) Error_Handler();
+  if (f_write(&filetest, &output[0], len, &testbyte) != FR_OK || testbyte != len) Error_Handler();
+  if (f_close(&filetest) != FR_OK) Error_Handler();
+
 
   /* USER CODE END 2 */
 
@@ -645,8 +743,9 @@ Error_Handler();
   while (1)
   {
     /* USER CODE END WHILE */
-asm("nop");
+
     /* USER CODE BEGIN 3 */
+	  asm("nop");
   }
   /* USER CODE END 3 */
 }
@@ -662,11 +761,11 @@ void SystemClock_Config(void)
 
   /** Supply configuration update enable
   */
-  HAL_PWREx_ConfigSupply(PWR_LDO_SUPPLY);
+  HAL_PWREx_ConfigSupply(PWR_DIRECT_SMPS_SUPPLY);
 
   /** Configure the main internal regulator output voltage
   */
-  __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE0);
+  __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE2);
 
   while(!__HAL_PWR_GET_FLAG(PWR_FLAG_VOSRDY)) {}
 
@@ -679,9 +778,9 @@ void SystemClock_Config(void)
   RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
   RCC_OscInitStruct.PLL.PLLM = 5;
   RCC_OscInitStruct.PLL.PLLN = 192;
-  RCC_OscInitStruct.PLL.PLLP = 2;
+  RCC_OscInitStruct.PLL.PLLP = 4;
   RCC_OscInitStruct.PLL.PLLQ = 2;
-  RCC_OscInitStruct.PLL.PLLR = 2;
+  RCC_OscInitStruct.PLL.PLLR = 4;
   RCC_OscInitStruct.PLL.PLLRGE = RCC_PLL1VCIRANGE_2;
   RCC_OscInitStruct.PLL.PLLVCOSEL = RCC_PLL1VCOWIDE;
   RCC_OscInitStruct.PLL.PLLFRACN = 0;
@@ -703,7 +802,34 @@ void SystemClock_Config(void)
   RCC_ClkInitStruct.APB2CLKDivider = RCC_APB2_DIV2;
   RCC_ClkInitStruct.APB4CLKDivider = RCC_APB4_DIV2;
 
-  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_4) != HAL_OK)
+  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+}
+
+/**
+  * @brief Peripherals Common Clock Configuration
+  * @retval None
+  */
+void PeriphCommonClock_Config(void)
+{
+  RCC_PeriphCLKInitTypeDef PeriphClkInitStruct = {0};
+
+  /** Initializes the peripherals clock
+  */
+  PeriphClkInitStruct.PeriphClockSelection = RCC_PERIPHCLK_QSPI|RCC_PERIPHCLK_SDMMC;
+  PeriphClkInitStruct.PLL2.PLL2M = 5;
+  PeriphClkInitStruct.PLL2.PLL2N = 80;
+  PeriphClkInitStruct.PLL2.PLL2P = 2;
+  PeriphClkInitStruct.PLL2.PLL2Q = 2;
+  PeriphClkInitStruct.PLL2.PLL2R = 4;
+  PeriphClkInitStruct.PLL2.PLL2RGE = RCC_PLL2VCIRANGE_2;
+  PeriphClkInitStruct.PLL2.PLL2VCOSEL = RCC_PLL2VCOWIDE;
+  PeriphClkInitStruct.PLL2.PLL2FRACN = 0;
+  PeriphClkInitStruct.QspiClockSelection = RCC_QSPICLKSOURCE_PLL2;
+  PeriphClkInitStruct.SdmmcClockSelection = RCC_SDMMCCLKSOURCE_PLL2;
+  if (HAL_RCCEx_PeriphCLKConfig(&PeriphClkInitStruct) != HAL_OK)
   {
     Error_Handler();
   }
@@ -744,6 +870,37 @@ static void MX_QUADSPI_Init(void)
 }
 
 /**
+  * @brief SDMMC1 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_SDMMC1_SD_Init(void)
+{
+
+  /* USER CODE BEGIN SDMMC1_Init 0 */
+
+  /* USER CODE END SDMMC1_Init 0 */
+
+  /* USER CODE BEGIN SDMMC1_Init 1 */
+
+  /* USER CODE END SDMMC1_Init 1 */
+  hsd1.Instance = SDMMC1;
+  hsd1.Init.ClockEdge = SDMMC_CLOCK_EDGE_RISING;
+  hsd1.Init.ClockPowerSave = SDMMC_CLOCK_POWER_SAVE_DISABLE;
+  hsd1.Init.BusWide = SDMMC_BUS_WIDE_4B;
+  hsd1.Init.HardwareFlowControl = SDMMC_HARDWARE_FLOW_CONTROL_ENABLE;
+  hsd1.Init.ClockDiv = 4;
+  if (HAL_SD_Init(&hsd1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN SDMMC1_Init 2 */
+
+  /* USER CODE END SDMMC1_Init 2 */
+
+}
+
+/**
   * @brief GPIO Initialization Function
   * @param None
   * @retval None
@@ -757,13 +914,13 @@ static void MX_GPIO_Init(void)
 
   /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOG_CLK_ENABLE();
-  __HAL_RCC_GPIOA_CLK_ENABLE();
   __HAL_RCC_GPIOC_CLK_ENABLE();
+  __HAL_RCC_GPIOA_CLK_ENABLE();
+  __HAL_RCC_GPIOD_CLK_ENABLE();
   __HAL_RCC_GPIOI_CLK_ENABLE();
   __HAL_RCC_GPIOH_CLK_ENABLE();
   __HAL_RCC_GPIOF_CLK_ENABLE();
   __HAL_RCC_GPIOB_CLK_ENABLE();
-  __HAL_RCC_GPIOD_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOI, one_Pin|two_Pin|three_Pin|four_Pin, GPIO_PIN_SET);
@@ -773,6 +930,12 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : PI8 */
+  GPIO_InitStruct.Pin = GPIO_PIN_8;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(GPIOI, &GPIO_InitStruct);
 
   /*Configure GPIO pins : one_Pin two_Pin three_Pin four_Pin */
   GPIO_InitStruct.Pin = one_Pin|two_Pin|three_Pin|four_Pin;
